@@ -7,6 +7,8 @@
 
 # OpenAdFormats
 
+Part of the [Clawnify v1 library](https://www.clawnify.com/v1/ad-creative-generator?utm_source=github&utm_medium=readme&utm_campaign=OpenAdFormats): working internal apps you add to your workspace and adapt to your business.
+
 **The open-source ad-creative studio for Meta.** Describe your product once, pick from **42 proven static ad formats**, and get a batch of on-brand, ready-to-upload PNGs — with the copy written *for* each layout instead of poured into it.
 
 Built with **React + Tailwind CSS**, a **Hono API** and a **SQLite database**. An open-source app template provided by [Clawnify](https://clawnify.com).
