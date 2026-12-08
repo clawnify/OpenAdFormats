@@ -1,6 +1,6 @@
 import { AppNav, reportLocation } from "@clawnify/app/client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { FileText, Grid2x2, Images, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
+import { Plus, RefreshCw, Trash2, Upload } from "lucide-react";
 import {
   api,
   parseList,
@@ -9,7 +9,23 @@ import {
   type CreativeRow,
   type FormatMeta,
 } from "./api";
-import { Badge, Button, Card, Chip, EmptyState, Eyebrow, Field, Input, Segmented, Spinner, Textarea, Zone } from "./components/ui";
+import {
+  Badge,
+  Button,
+  buttonClass,
+  Card,
+  Chip,
+  EmptyState,
+  Field,
+  Input,
+  SectionLabel,
+  Segmented,
+  Skeleton,
+  Spinner,
+  Textarea,
+  toggleClass,
+  Zone,
+} from "./components/ui";
 
 const CATEGORY_ORDER = ["native-ui", "social-proof", "comparison", "list", "urgency", "offer"] as const;
 const CATEGORY_LABELS: Record<string, string> = {
@@ -88,68 +104,48 @@ export default function App() {
     reportLocation(url.pathname + url.search);
   }, [ready, view, activeBrief?.id, activeBatch?.id]);
 
-  const NAV: Array<{ id: View; label: string; icon: typeof FileText }> = [
-    { id: "briefs", label: "Briefs", icon: FileText },
-    { id: "formats", label: "Format library", icon: Grid2x2 },
-    { id: "batch", label: "Creatives", icon: Images },
-  ];
-
   return (
-    <div className="flex h-full">
+    <div className="flex h-dvh flex-col md:flex-row">
       {/* One <AppNav>: inside Clawnify the dashboard draws this navigation, and
-          anywhere else the app's own sidebar below is drawn from it. */}
-      <AppNav title="Ad Formats" active={view} groups={[{ items: [
-        { id: "briefs", label: "Briefs", icon: "file-text", href: "/?view=briefs" },
-        { id: "formats", label: "Format library", icon: "layout-grid", href: "/?view=formats" },
-        { id: "batch", label: "Creatives", icon: "image", href: "/?view=batch" },
-      ] }]} onNavigate={(item) => {
-        if (item.id === "briefs") setActiveBrief(null);
-        setView(item.id as View);
-      }} standalone={(nav) => <aside className="hidden w-[16.25rem] shrink-0 flex-col border-r border-border bg-surface md:flex">
-        <div className="flex h-10 items-center border-b border-border px-5">
-          <span className="text-base font-bold tracking-[-0.01em]">Ad Formats</span>
-        </div>
-        <nav className="flex flex-col gap-0.5 p-3">
-          <div className="px-2 pb-2 pt-1">
-            <Eyebrow>Workspace</Eyebrow>
-          </div>
-          {NAV.map((n) => {
-            const Icon = n.icon;
-            const active = view === n.id;
-            return (
-              <button
-                key={n.id}
-                type="button"
-                onClick={() => setView(n.id)}
-                aria-current={active ? "page" : undefined}
-                className={`flex items-center gap-2.5 rounded-md px-2.5 py-[0.4375rem] text-sm transition-colors duration-150 ${
-                  active ? "bg-primary/12 font-semibold text-primary" : "text-foreground hover:bg-sunken"
-                }`}
-              >
-                <Icon className="size-4 shrink-0" strokeWidth={2} />
-                {n.label}
-              </button>
-            );
-          })}
-        </nav>
-        <div className="mt-auto border-t border-border p-4">
-          <Eyebrow>Status</Eyebrow>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            <Chip>{formats.length} formats</Chip>
+          anywhere else the SDK draws it as the app's own sidebar. */}
+      <AppNav
+        title="Ad Formats"
+        icon="layout-dashboard"
+        active={view}
+        groups={[
+          {
+            items: [
+              { id: "briefs", label: "Briefs", icon: "file-text", href: "/?view=briefs", home: true },
+              { id: "formats", label: "Format library", icon: "layout-grid", href: "/?view=formats" },
+              { id: "batch", label: "Creatives", icon: "image", href: "/?view=batch" },
+            ],
+          },
+        ]}
+        onNavigate={(item) => {
+          if (item.id === "briefs") setActiveBrief(null);
+          setView(item.id as View);
+        }}
+      >
+        {/* Below the SDK's card when it shows; the rail is already sunken, so
+            the count is plain text rather than a sunken chip. */}
+        <div className="mt-3 flex flex-col gap-2 first:mt-0">
+          <SectionLabel>Status</SectionLabel>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="tnum mr-1 text-[0.8125rem] text-muted">{formats.length} formats</span>
             {health && !health.copy ? <Badge tone="warning">No copy key</Badge> : null}
             {health && !health.render ? <Badge tone="warning">No render token</Badge> : null}
           </div>
         </div>
-        {nav.card && <div className="px-3 pb-3">{nav.card}</div>}
-      </aside>} />
+      </AppNav>
 
-      <main className="flex min-w-0 flex-1 flex-col">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col">
         {error ? (
           <div className="border-b border-border bg-danger-tint px-6 py-2 text-[0.8125rem] text-danger">{error}</div>
         ) : null}
 
         {view === "briefs" ? (
           <BriefsView
+            loading={!ready}
             briefs={briefs}
             formats={formats}
             active={activeBrief}
@@ -175,7 +171,12 @@ export default function App() {
 
 // ── Briefs ───────────────────────────────────────────────────────────
 
+// A narrow screen keeps the product and the date; the descriptive columns
+// return as the width allows. Index order matches the column headers.
+const HIDE_WHEN_NARROW = ["", "hidden sm:table-cell", "hidden lg:table-cell", "hidden lg:table-cell", ""];
+
 function BriefsView({
+  loading,
   briefs,
   formats,
   active,
@@ -184,6 +185,7 @@ function BriefsView({
   onBatch,
   onError,
 }: {
+  loading: boolean;
   briefs: BriefRow[];
   formats: FormatMeta[];
   active: BriefRow | null;
@@ -230,20 +232,20 @@ function BriefsView({
       </header>
 
       <div className="min-h-0 flex-1 overflow-auto p-6">
-        <Eyebrow>{`Briefs · ${briefs.length}`}</Eyebrow>
-        {briefs.length === 0 ? (
+        <SectionLabel>{loading ? "Briefs" : `Briefs · ${briefs.length}`}</SectionLabel>
+        {!loading && briefs.length === 0 ? (
           <EmptyState title="No briefs yet. A brief holds one product's promise, proof and offer — every creative is generated from it." />
         ) : (
           <div className="-mx-6 mt-3 overflow-x-auto">
-            <table className="w-full border-collapse">
+            <table className="w-full border-collapse whitespace-nowrap leading-5">
               <thead>
-                <tr className="border-y border-border bg-sunken">
+                <tr className="border-b border-border">
                   {["Product", "Category", "Audience", "Offer", "Updated"].map((h, i) => (
                     <th
                       key={h}
-                      className={`px-3 py-2.5 text-left text-xs font-semibold tracking-[0.04em] text-muted first:pl-6 last:pr-6 ${
+                      className={`h-8 px-3 text-left text-[0.8125rem] font-medium text-muted first:pl-6 last:pr-6 ${
                         i === 4 ? "text-right" : ""
-                      }`}
+                      } ${HIDE_WHEN_NARROW[i]}`}
                     >
                       {h}
                     </th>
@@ -251,17 +253,30 @@ function BriefsView({
                 </tr>
               </thead>
               <tbody>
+                {loading
+                  ? Array.from({ length: 4 }, (_, r) => (
+                      <tr key={r} className="h-8 border-b border-rule">
+                        {[0, 1, 2, 3, 4].map((c) => (
+                          <td key={c} className={`px-3 first:pl-6 last:pr-6 ${HIDE_WHEN_NARROW[c]}`}>
+                            <Skeleton className={`h-2.5 ${c === 0 ? "w-40" : "w-20"} ${c === 4 ? "ml-auto" : ""}`} />
+                          </td>
+                        ))}
+                      </tr>
+                    ))
+                  : null}
                 {briefs.map((b) => (
                   <tr
                     key={b.id}
                     onClick={() => setActive(b)}
-                    className="cursor-pointer border-b border-border transition-colors duration-150 hover:bg-sunken"
+                    className="cursor-pointer border-b border-rule transition-colors duration-150 hover:bg-sunken"
                   >
-                    <td className="px-3 py-2.5 text-[0.8125rem] font-medium first:pl-6">{b.product}</td>
-                    <td className="px-3 py-2.5 text-[0.8125rem] text-muted">{b.category || "—"}</td>
-                    <td className="max-w-xs truncate px-3 py-2.5 text-[0.8125rem] text-muted">{b.audience || "—"}</td>
-                    <td className="px-3 py-2.5 text-[0.8125rem] text-muted">{b.offer || "—"}</td>
-                    <td className="tnum px-3 py-2.5 text-right text-[0.8125rem] text-muted last:pr-6">
+                    <td className="h-8 px-3 py-1.5 text-[0.8125rem] font-medium first:pl-6">{b.product}</td>
+                    <td className={`h-8 px-3 py-1.5 text-[0.8125rem] text-muted ${HIDE_WHEN_NARROW[1]}`}>{b.category || "—"}</td>
+                    <td className={`h-8 max-w-xs truncate px-3 py-1.5 text-[0.8125rem] text-muted ${HIDE_WHEN_NARROW[2]}`}>
+                      {b.audience || "—"}
+                    </td>
+                    <td className={`h-8 px-3 py-1.5 text-[0.8125rem] text-muted ${HIDE_WHEN_NARROW[3]}`}>{b.offer || "—"}</td>
+                    <td className="tnum h-8 px-3 py-1.5 text-right text-[0.8125rem] text-muted last:pr-6">
                       {b.updated_at?.slice(0, 10)}
                     </td>
                   </tr>
@@ -401,7 +416,7 @@ function BriefEditor({
                 onChange={(e) => setProof(e.target.value)}
                 placeholder={"One substantiated fact per line.\n82% would buy again (survey of 221 customers)\nThird-party tested every batch"}
               />
-              <p className="mt-2 text-[0.6875rem] text-faint">
+              <p className="mt-2 text-xs text-muted">
                 The only facts the copywriter may state. Anything missing here will not appear in a creative — statistics
                 and scarcity are never invented.
               </p>
@@ -435,7 +450,7 @@ function BriefEditor({
             <Zone
               label={`Photos · ${photos.length}`}
               action={
-                <label className="inline-flex h-8 cursor-pointer items-center gap-x-1.5 rounded-sm border border-border bg-surface px-2 text-sm font-medium transition-colors duration-150 hover:bg-sunken">
+                <label className={buttonClass("secondary")}>
                   <Upload className="size-4 shrink-0" strokeWidth={2} />
                   Upload
                   <input
@@ -465,11 +480,9 @@ function BriefEditor({
                 <div className="flex flex-wrap gap-2">
                   {photos.map((k) => (
                     <div key={k} className="group relative">
-                      <img
-                        src={`/api/uploads/${k}`}
-                        alt=""
-                        className="size-20 rounded-sm border border-border object-cover"
-                      />
+                      <div className="media-edge size-20 overflow-hidden rounded-sm">
+                        <img src={`/api/uploads/${k}`} alt="" className="size-full object-cover" />
+                      </div>
                       <button
                         type="button"
                         aria-label="Remove photo"
@@ -477,7 +490,7 @@ function BriefEditor({
                           const r = await api.removePhoto(brief.id, k);
                           setPhotos(r.photo_r2_keys);
                         }}
-                        className="absolute -right-1.5 -top-1.5 rounded-full border border-border bg-surface p-1 text-muted hover:text-danger"
+                        className="absolute -right-1.5 -top-1.5 rounded-full bg-surface p-1 text-muted shadow-raised hover:text-danger"
                       >
                         <Trash2 className="size-3" strokeWidth={2.5} />
                       </button>
@@ -511,7 +524,7 @@ function BriefEditor({
                   if (!list.length) return null;
                   return (
                     <div key={cat}>
-                      <Eyebrow>{CATEGORY_LABELS[cat]}</Eyebrow>
+                      <SectionLabel>{CATEGORY_LABELS[cat]}</SectionLabel>
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {list.map((f) => {
                           const on = picked.includes(f.id);
@@ -524,11 +537,7 @@ function BriefEditor({
                               onClick={() =>
                                 setPicked(on ? picked.filter((x) => x !== f.id) : [...picked, f.id])
                               }
-                              className={`rounded-sm border px-2 py-1 text-[0.6875rem] transition-colors duration-150 ${
-                                on
-                                  ? "border-primary bg-primary/12 text-primary"
-                                  : "border-border bg-sunken text-muted hover:text-foreground"
-                              }`}
+                              className={toggleClass(on)}
                             >
                               {f.name}
                             </button>
@@ -636,11 +645,7 @@ function FormatsView({ formats, briefId }: { formats: FormatMeta[]; briefId: str
                 type="button"
                 aria-pressed={category === c.id}
                 onClick={() => setCategory(c.id)}
-                className={`rounded-sm border px-2 py-1 text-[0.6875rem] transition-colors duration-150 ${
-                  category === c.id
-                    ? "border-primary bg-primary/12 text-primary"
-                    : "border-border bg-sunken text-muted hover:text-foreground"
-                }`}
+                className={toggleClass(category === c.id)}
               >
                 {c.label}
               </button>
@@ -656,13 +661,14 @@ function FormatsView({ formats, briefId }: { formats: FormatMeta[]; briefId: str
             }`;
             const ratio = supported === "1:1" ? 1 : supported === "4:5" ? 1080 / 1350 : 1080 / 1920;
             return (
-              <Card key={f.id}>
-                <div className="overflow-hidden rounded-t-lg border-b border-border bg-sunken">
+              <Card key={f.id} className="media-edge overflow-hidden">
+                <div className="border-b border-border bg-sunken">
                   <FormatPreview title={f.name} src={src} ratio={ratio} />
                 </div>
-                <Zone label={f.category.replace("-", " ")} first>
-                  <div className="flex items-start justify-between gap-2">
-                    <h2 className="text-base font-semibold">{f.name}</h2>
+                <div className="p-5">
+                  <p className="text-[0.8125rem] text-muted">{CATEGORY_LABELS[f.category] ?? f.category}</p>
+                  <div className="mt-1 flex items-start justify-between gap-2">
+                    <h2 className="text-[0.9375rem] font-semibold">{f.name}</h2>
                     <div className="flex shrink-0 gap-1">
                       {f.sizes.map((s) => (
                         <Chip key={s}>{s}</Chip>
@@ -670,8 +676,8 @@ function FormatsView({ formats, briefId }: { formats: FormatMeta[]; briefId: str
                     </div>
                   </div>
                   <p className="mt-1.5 text-[0.8125rem] text-muted">{f.summary}</p>
-                  <p className="mt-2 text-[0.6875rem] text-faint">{f.use_when}</p>
-                </Zone>
+                  <p className="mt-2 text-xs text-muted">{f.use_when}</p>
+                </div>
               </Card>
             );
           })}
@@ -718,7 +724,7 @@ function BatchView({
             href={`/api/v1/batches/${batch.id}/export`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex h-8 items-center rounded-sm bg-primary px-2 text-sm font-medium text-on-primary transition-colors duration-150 hover:bg-primary-hover"
+            className={buttonClass("primary")}
           >
             Export manifest
           </a>
@@ -726,14 +732,14 @@ function BatchView({
       </header>
 
       <div className="min-h-0 flex-1 overflow-auto p-6">
-        <Eyebrow>{`Batch · ${done.length} of ${batch.creatives.length} rendered · ${batch.aspect}`}</Eyebrow>
+        <SectionLabel>{`Batch · ${done.length} of ${batch.creatives.length} rendered · ${batch.aspect}`}</SectionLabel>
         <div className="mt-3 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {batch.creatives.map((c) => (
-            <Card key={c.id}>
+            <Card key={c.id} className="media-edge overflow-hidden">
               <div className="border-b border-border bg-sunken">
                 {c.url ? (
                   <a href={c.url} target="_blank" rel="noreferrer">
-                    <img src={c.url} alt={c.format_name} className="w-full rounded-t-lg" />
+                    <img src={c.url} alt={c.format_name} className="w-full" />
                   </a>
                 ) : (
                   <div className="flex h-48 items-center justify-center px-4 text-center text-[0.8125rem] text-muted">
@@ -763,8 +769,8 @@ function BatchView({
                       .slice(0, 4)
                       .map(([k, v]) => (
                         <div key={k} className="grid grid-cols-[7rem_1fr] gap-2">
-                          <dt className="text-[0.6875rem] font-semibold tracking-[0.04em] text-muted">{k}</dt>
-                          <dd className="truncate text-[0.6875rem] text-foreground">
+                          <dt className="text-xs font-medium text-muted">{k}</dt>
+                          <dd className="truncate text-xs text-foreground">
                             {Array.isArray(v) ? v.join(" · ") : String(v)}
                           </dd>
                         </div>

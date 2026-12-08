@@ -7,36 +7,39 @@ import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, TextareaHTML
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
+// 28px, 8px corners, never a pill. The tighter left padding is an optical fix
+// for a leading icon, so it applies only when there is one.
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-primary text-on-primary hover:bg-primary-hover",
-  secondary: "bg-surface text-foreground border border-border hover:bg-sunken",
+  primary: "bg-primary text-on-primary shadow-solid hover:bg-primary-hover has-[>svg:first-child]:pl-1.5",
+  secondary: "bg-surface text-foreground shadow-raised hover:bg-sunken has-[>svg:first-child]:pl-1.5",
   ghost: "text-muted hover:bg-sunken hover:text-foreground",
-  danger: "bg-surface text-danger border border-border hover:bg-danger-tint",
+  danger: "bg-danger-tint text-danger hover:bg-danger-solid hover:text-on-accent",
 };
+
+/** The button look, for an `<a>` or a file `<label>` that acts as one. */
+export function buttonClass(variant: Variant = "secondary") {
+  return `inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-x-1.5 whitespace-nowrap rounded-sm px-2 text-sm font-medium
+    transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]}`;
+}
 
 export function Button({
   variant = "secondary",
   className = "",
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
-  return (
-    <button
-      {...rest}
-      className={`inline-flex h-8 items-center justify-center gap-x-1.5 rounded-sm px-2 text-sm font-medium
-        transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]} ${className}`}
-    />
-  );
+  return <button {...rest} className={`${buttonClass(variant)} ${className}`} />;
 }
 
-export function Eyebrow({ children }: { children: ReactNode }) {
-  return <div className="eyebrow">{children}</div>;
+/** A group title on a page or inside a card (label): 13px, sentence case. */
+export function SectionLabel({ children }: { children: ReactNode }) {
+  return <div className="section-label">{children}</div>;
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-lg border border-border bg-surface ${className}`}>{children}</div>;
+  return <div className={`rounded-md bg-surface shadow-edge ${className}`}>{children}</div>;
 }
 
-/** A labelled zone inside a card. Every zone after the first draws a divider. */
+/** A titled zone inside a card. Every zone after the first draws a divider. */
 export function Zone({
   label,
   action,
@@ -50,8 +53,8 @@ export function Zone({
 }) {
   return (
     <div className={`p-5 ${first ? "" : "border-t border-border"}`}>
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <Eyebrow>{label}</Eyebrow>
+      <div className="mb-3 flex min-h-7 items-center justify-between gap-3">
+        <h2 className="text-[0.9375rem] font-semibold">{label}</h2>
         {action}
       </div>
       {children}
@@ -59,49 +62,63 @@ export function Zone({
   );
 }
 
-/** A fact. Quiet by construction. */
+/** A fact. Quiet by construction: 20px, 4px corners, no border. */
 export function Chip({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex items-center rounded-sm border border-border bg-sunken px-2 py-1 text-[0.6875rem] text-muted">
+    <span className="inline-flex h-5 items-center whitespace-nowrap rounded-xs bg-sunken px-2 text-[0.8125rem] leading-5 text-muted">
       {children}
     </span>
   );
 }
 
-/** A signal. Tinted pill, normal weight — never bold. */
+/** A signal: tint fill, same-hue text at medium weight, no border. */
 export function Badge({ tone, children }: { tone: "success" | "warning" | "danger"; children: ReactNode }) {
   const tones = {
-    success: "bg-success-tint text-success border-success/30",
-    warning: "bg-warning-tint text-warning border-warning/30",
-    danger: "bg-danger-tint text-danger border-danger/30",
+    success: "bg-success-tint text-success",
+    warning: "bg-warning-tint text-warning",
+    danger: "bg-danger-tint text-danger",
   } as const;
   return (
-    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs ${tones[tone]}`}>
+    <span className={`inline-flex h-5 items-center whitespace-nowrap rounded-full px-2 text-[0.8125rem] font-medium leading-5 ${tones[tone]}`}>
       {children}
     </span>
   );
+}
+
+/**
+ * A choice that toggles on and off (a format to include, a category filter).
+ * The chosen one is a neutral fill with an ink ring, never the accent.
+ */
+export function toggleClass(on: boolean) {
+  return `inline-flex h-7 items-center whitespace-nowrap rounded-sm px-2 text-[0.8125rem] transition-colors duration-150 ${
+    on
+      ? "bg-sunken font-medium text-foreground shadow-[inset_0_0_0_1px_var(--ring)]"
+      : "bg-surface text-muted shadow-edge hover:bg-sunken hover:text-foreground"
+  }`;
 }
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-xs font-semibold tracking-[0.04em] text-muted">{label}</span>
+      <span className="section-label">{label}</span>
       {children}
-      {hint ? <span className="text-[0.6875rem] text-faint">{hint}</span> : null}
+      {hint ? <span className="text-xs text-muted">{hint}</span> : null}
     </label>
   );
 }
 
+// Fields: white with an inset ring; focus thickens it to ink with a halo, so
+// nothing shifts by a pixel.
 const CONTROL =
-  "w-full rounded-sm border border-border bg-surface px-2.5 py-2 text-[0.8125rem] text-foreground " +
-  "placeholder:text-faint focus:border-ring focus:outline-none";
+  "w-full rounded-sm bg-surface px-3 text-[0.9375rem] text-foreground shadow-edge transition-shadow " +
+  "placeholder:text-faint focus:shadow-[inset_0_0_0_1px_var(--ring),0_0_0_3px_var(--ring-halo)] focus:outline-none";
 
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className={`${CONTROL} h-9 ${props.className ?? ""}`} />;
+  return <input {...props} className={`${CONTROL} h-8 ${props.className ?? ""}`} />;
 }
 
 export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea {...props} className={`${CONTROL} ${props.className ?? ""}`} />;
+  return <textarea {...props} className={`${CONTROL} py-2 ${props.className ?? ""}`} />;
 }
 
 /**
@@ -117,7 +134,12 @@ export function EmptyState({ title, action }: { title: string; action?: ReactNod
   );
 }
 
-/** A raised white pill on a sunken track — never an ink fill. */
+/** Loading is the shape of the answer: bars where the content will be. */
+export function Skeleton({ className = "" }: { className?: string }) {
+  return <span aria-hidden="true" className={`skeleton block rounded-full ${className}`} />;
+}
+
+/** View switcher: the active segment is raised white on a sunken track, never an ink fill. */
 export function Segmented<T extends string>({
   value,
   options,
@@ -128,17 +150,15 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="inline-flex gap-0.5 rounded-lg bg-sunken p-0.5">
+    <div className="inline-flex h-7 items-center gap-0.5 rounded-sm bg-sunken p-0.5">
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           onClick={() => onChange(o.value)}
           aria-pressed={value === o.value}
-          className={`rounded-sm px-2.5 py-1 text-sm font-medium transition-colors duration-150 ${
-            value === o.value
-              ? "border border-border bg-surface text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
-              : "border border-transparent text-muted hover:text-foreground"
+          className={`h-6 rounded-[0.375rem] px-2 text-[0.8125rem] font-medium transition-colors duration-150 ${
+            value === o.value ? "bg-surface text-foreground shadow-raised" : "text-muted hover:text-foreground"
           }`}
         >
           {o.label}
