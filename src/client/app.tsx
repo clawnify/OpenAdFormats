@@ -106,7 +106,7 @@ export default function App() {
         if (item.id === "briefs") setActiveBrief(null);
         setView(item.id as View);
       }} standalone={(nav) => <aside className="hidden w-[16.25rem] shrink-0 flex-col border-r border-border bg-surface md:flex">
-        <div className="flex h-14 items-center border-b border-border px-5">
+        <div className="flex h-10 items-center border-b border-border px-5">
           <span className="text-base font-bold tracking-[-0.01em]">Ad Formats</span>
         </div>
         <nav className="flex flex-col gap-0.5 p-3">
@@ -210,8 +210,8 @@ function BriefsView({
 
   return (
     <>
-      <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between border-b border-border bg-background px-6">
-        <h1 className="text-xl font-bold tracking-[-0.01em]">Briefs</h1>
+      <header className="sticky top-0 z-10 flex h-10 shrink-0 items-center justify-between border-b border-border bg-background px-4">
+        <h1 className="text-sm font-semibold">Briefs</h1>
         <Button
           variant="primary"
           onClick={async () => {
@@ -353,12 +353,12 @@ function BriefEditor({
 
   return (
     <>
-      <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-background px-6">
+      <header className="sticky top-0 z-10 flex h-10 shrink-0 items-center justify-between gap-3 border-b border-border bg-background px-4">
         <div className="flex min-w-0 items-center gap-3">
           <Button variant="ghost" onClick={onBack}>
             Briefs
           </Button>
-          <h1 className="truncate text-xl font-bold tracking-[-0.01em]">{draft.product || "Untitled"}</h1>
+          <h1 className="truncate text-sm font-semibold">{draft.product || "Untitled"}</h1>
         </div>
         <div className="flex items-center gap-2">
           {busy ? <Spinner label={busy} /> : null}
@@ -622,8 +622,8 @@ function FormatsView({ formats, briefId }: { formats: FormatMeta[]; briefId: str
 
   return (
     <>
-      <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-background px-6">
-        <h1 className="text-xl font-bold tracking-[-0.01em]">Format library</h1>
+      <header className="sticky top-0 z-10 flex h-10 shrink-0 items-center justify-between gap-3 border-b border-border bg-background px-4">
+        <h1 className="text-sm font-semibold">Format library</h1>
         <Segmented value={aspect} options={ASPECTS as never} onChange={setAspect} />
       </header>
 
@@ -693,8 +693,8 @@ function BatchView({
   if (!batch) {
     return (
       <>
-        <header className="flex h-14 shrink-0 items-center border-b border-border px-6">
-          <h1 className="text-xl font-bold tracking-[-0.01em]">Creatives</h1>
+        <header className="flex h-10 shrink-0 items-center border-b border-border px-4">
+          <h1 className="text-sm font-semibold">Creatives</h1>
         </header>
         <EmptyState title="No batch open. Pick a brief and hit Generate creatives." />
       </>
@@ -706,8 +706,8 @@ function BatchView({
 
   return (
     <>
-      <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between border-b border-border bg-background px-6">
-        <h1 className="text-xl font-bold tracking-[-0.01em]">Creatives</h1>
+      <header className="sticky top-0 z-10 flex h-10 shrink-0 items-center justify-between border-b border-border bg-background px-4">
+        <h1 className="text-sm font-semibold">Creatives</h1>
         <div className="flex items-center gap-2">
           {failed.length ? <Badge tone="warning">{failed.length} failed</Badge> : null}
           <Button onClick={() => onReload(batch.id)}>
