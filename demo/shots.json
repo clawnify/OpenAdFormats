@@ -1,0 +1,38 @@
+{
+  "shots": [
+    {
+      "name": "format-library",
+      "caption": "All 42 ad formats, each previewed with sample copy, with what it is for and when to use it.",
+      "path": "/?view=formats",
+      "steps": [{ "seconds": 5 }]
+    },
+    {
+      "name": "comparison",
+      "caption": "Filter the library by category: the comparison layouts at the tall 9:16 story size.",
+      "path": "/?view=formats",
+      "steps": [
+        { "click": { "text": "Comparison", "selector": "button[aria-pressed]" }, "seconds": 4 },
+        { "click": { "text": "9:16" }, "seconds": 4 }
+      ]
+    },
+    {
+      "name": "brief",
+      "caption": "A product brief: the audience, the one promise, the only facts the copy may state, and which formats to make.",
+      "steps": [{ "click": { "text": "Northlight Notebook" }, "seconds": 4 }]
+    },
+    {
+      "name": "format-library-video",
+      "caption": "Browse the format library by category, switch the previews to the 9:16 story size, then scroll through the comparison layouts.",
+      "alt": "A recording of the format library: the cursor picks Social proof, then 9:16, which makes the formats that support it tall, then Comparison, and scrolls down to Problem vs Solution, Myth vs Fact and Venn Diagram.",
+      "video": true,
+      "path": "/?view=formats",
+      "steps": [
+        { "seconds": 2.5 },
+        { "click": { "text": "Social proof", "selector": "button[aria-pressed]" }, "seconds": 3 },
+        { "click": { "text": "9:16" }, "seconds": 3 },
+        { "click": { "text": "Comparison", "selector": "button[aria-pressed]" }, "seconds": 3 },
+        { "scroll": { "over": { "x": 900, "y": 600 }, "by": 700 }, "seconds": 3 }
+      ]
+    }
+  ]
+}
