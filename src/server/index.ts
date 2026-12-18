@@ -28,6 +28,9 @@ type Bindings = {
   DB: D1Database;
   UPLOADS: R2Bucket;
   OPENROUTER_API_KEY: string;
+  /** Set by the platform next to the key: OpenRouter's EU address when the
+   *  workspace keeps its AI processing in the EU, the global one otherwise. */
+  OPENROUTER_BASE_URL?: string;
   CLAWNIFY_TOKEN?: string;
   SERVICES_URL?: string;
   AD_COPY_MODEL?: string;

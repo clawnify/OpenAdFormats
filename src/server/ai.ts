@@ -16,6 +16,9 @@ import type { Brief, FormatDef } from "./formats";
 
 export interface AiEnv {
   OPENROUTER_API_KEY: string;
+  /** Set by the platform next to the key: OpenRouter's EU address when the
+   *  workspace keeps its AI processing in the EU, the global one otherwise. */
+  OPENROUTER_BASE_URL?: string;
   AD_COPY_MODEL?: string;
 }
 
@@ -87,7 +90,9 @@ function extractJson(text: string): unknown {
 }
 
 async function callModel(env: AiEnv, messages: Array<{ role: string; content: string }>): Promise<string> {
-  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+  // The fallback is for running outside Clawnify only.
+  const base = (env.OPENROUTER_BASE_URL ?? "https://openrouter.ai/api/v1").replace(/\/+$/, "");
+  const res = await fetch(`${base}/chat/completions`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${env.OPENROUTER_API_KEY}`,
